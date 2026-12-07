@@ -31,10 +31,9 @@ $version = "latest"
 $downloadUrl = "https://github.com/$RepoPrimary/releases/latest/download/Harmonix-Setup.exe"
 $fileName = "Harmonix-Setup.exe"
 $expectedSize = $null
-$installerAsset = $null
 
 try {
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13
     $headers = @{ "User-Agent" = "Harmonix-PowerShell-Installer" }
     $response = Invoke-RestMethod -Uri $ApiUrl -Headers $headers -Method Get -TimeoutSec 15
     $release = $response
@@ -69,16 +68,12 @@ if ($release) {
 } else {
     Write-Host "        Using latest release direct channel" -ForegroundColor Green
 }
+$expectedSize = $installerAsset.size
 $tempDir = [System.IO.Path]::GetTempPath()
 $targetPath = Join-Path $tempDir "Harmonix-Setup.exe"
 
 # 3. Download Installer with Resilient Streaming & Integrity Verification
-if ($expectedSize) {
-    $sizeLabel = "$([math]::Round($expectedSize / 1MB, 1)) MB"
-} else {
-    $sizeLabel = "size unavailable"
-}
-Write-Host "  [2/3] Downloading $fileName ($sizeLabel)..." -ForegroundColor Yellow
+Write-Host "  [2/3] Downloading $fileName ($([math]::Round($expectedSize / 1MB, 1)) MB)..." -ForegroundColor Yellow
 
 # Remove older or corrupted cached installer if present
 if (Test-Path $targetPath) {

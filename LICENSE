@@ -1,18 +1,31 @@
 Copyright (c) 2026 Nandi Vardhan Reddy Kovvuri. All Rights Reserved.
 
-PROPRIETARY & CONFIDENTIAL SOURCE CODE
+PROPRIETARY BINARY DISTRIBUTION LICENSE
 
-This software and its associated documentation files (the "Software") are the
-proprietary property of Nandi Vardhan Reddy Kovvuri.
+1. CLOSED-SOURCE SOFTWARE
+The source code of Harmonix (including all Kotlin, Java, C++, Rust, TypeScript,
+build scripts, and proprietary assets) is confidential and proprietary to
+Nandi Vardhan Reddy Kovvuri. The source code is NOT publicly released or licensed.
 
-Permission is hereby NOT granted to copy, modify, merge, publish, distribute,
-sublicense, sell, reverse engineer, or decompile any part of this software
-without explicit prior written permission from the copyright holder.
+2. PERMITTED BINARY USE
+Pre-compiled binary releases (including Android .apk packages and desktop
+installers) published officially through the public releases repository at:
+  https://github.com/NandiVardhan2007/Harmonix-Releases
+are licensed to you free of charge solely for personal, non-commercial use on
+devices you own or control.
 
+3. RESTRICTIONS
+You may NOT:
+  (a) decompile, disassemble, reverse engineer, or attempt to derive source code
+      from the distributed APK or binary packages;
+  (b) modify, repackage, re-sign, or redistribute modified versions of the APK;
+  (c) sell, rent, lease, sublicense, or commercially exploit the Software; or
+  (d) remove or alter any Harmonix branding, copyright notices, or integrity checks.
+
+4. DISCLAIMER
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
