@@ -95,8 +95,9 @@ if [ "$IS_WINDOWS" = true ]; then
     }
 
     echo -e "  ${YELLOW}[3/3] Launching Harmonix Setup...${NC}"
-    cmd.exe /c start "" "$(cygpath -w "$TMP_EXE" 2>/dev/null || echo "$TMP_EXE")" || {
-        powershell.exe -Command "Start-Process '$TMP_EXE'"
+    WIN_EXE="$(cygpath -w "$TMP_EXE" 2>/dev/null || echo "$TMP_EXE")"
+    cmd.exe /c start "" "$WIN_EXE" || {
+        HARMONIX_TMP_EXE="$WIN_EXE" powershell.exe -NoProfile -Command 'Start-Process -FilePath $env:HARMONIX_TMP_EXE'
     }
 
     echo -e ""
@@ -127,15 +128,18 @@ fi
 
 # Parse options
 INSTALL_DEB=false
+EXPLICIT_FORMAT=false
 AUTO_RUN=true
 
 for arg in "$@"; do
     case "$arg" in
         --deb)
             INSTALL_DEB=true
+            EXPLICIT_FORMAT=true
             ;;
         --appimage)
             INSTALL_DEB=false
+            EXPLICIT_FORMAT=true
             ;;
         --no-run)
             AUTO_RUN=false
@@ -152,8 +156,8 @@ for arg in "$@"; do
     esac
 done
 
-# If Debian/Ubuntu and user is root without flag, default to deb
-if [ "$INSTALL_DEB" = false ] && [ -f /etc/debian_version ] && command -v dpkg >/dev/null 2>&1; then
+# If Debian/Ubuntu and user is root without explicit format flag, default to deb
+if [ "$EXPLICIT_FORMAT" = false ] && [ "$INSTALL_DEB" = false ] && [ -f /etc/debian_version ] && command -v dpkg >/dev/null 2>&1; then
     if [ "${EUID:-$(id -u)}" -eq 0 ]; then
         INSTALL_DEB=true
     fi
@@ -172,46 +176,53 @@ if [ "$INSTALL_DEB" = true ]; then
 fi
 
 DOWNLOAD_URL=""
+CHECKSUM_URL=""
 TAG_NAME="latest"
 
 RELEASE_JSON="$(fetch_json "$ApiUrl")"
-if [ -z "$RELEASE_JSON" ] || echo "$RELEASE_JSON" | grep -q '"message":'; then
-    FallbackUrl="https://api.github.com/repos/$RepoFallback/releases/latest"
-    RELEASE_JSON="$(fetch_json "$FallbackUrl")"
-fi
-
 if [ -n "$RELEASE_JSON" ] && ! echo "$RELEASE_JSON" | grep -q '"message":'; then
     TAG_NAME="$(echo "$RELEASE_JSON" | grep -o '"tag_name": *"[^"]*"' | head -n 1 | cut -d '"' -f 4 || echo "latest")"
-    DOWNLOAD_URL="$(echo "$RELEASE_JSON" | grep -o "https://[^\"]*Harmonix[^\"]*\\.$TARGET_EXT" | head -n 1 || true)"
+    DOWNLOAD_URL="$(echo "$RELEASE_JSON" | grep -o '"browser_download_url": *"https://[^"]*Harmonix[^"]*\.'"$TARGET_EXT"'"' | head -n 1 | cut -d '"' -f 4 || true)"
     if [ -z "$DOWNLOAD_URL" ]; then
-        DOWNLOAD_URL="$(echo "$RELEASE_JSON" | grep -o "https://[^\"]*\\.$TARGET_EXT" | head -n 1 || true)"
+        DOWNLOAD_URL="$(echo "$RELEASE_JSON" | grep -o '"browser_download_url": *"https://[^"]*\.'"$TARGET_EXT"'"' | head -n 1 | cut -d '"' -f 4 || true)"
     fi
+    CHECKSUM_URL="$(echo "$RELEASE_JSON" | grep -o '"browser_download_url": *"https://[^"]*SHA256SUMS\.txt"' | head -n 1 | cut -d '"' -f 4 || true)"
 fi
 
 # Fallback resilient direct download URL (immune to GitHub API rate limiting)
 if [ -z "$DOWNLOAD_URL" ]; then
     DOWNLOAD_URL="https://github.com/$RepoPrimary/releases/latest/download/Harmonix-Linux.$TARGET_EXT"
+    CHECKSUM_URL="https://github.com/$RepoPrimary/releases/latest/download/SHA256SUMS.txt"
 fi
 
 echo -e "        ${GREEN}Target release: $TAG_NAME (Format: $TARGET_EXT)${NC}"
 
 FILE_NAME="Harmonix-Linux.$TARGET_EXT"
-TEMP_DIR="${TMPDIR:-/tmp}"
-TARGET_TMP="$TEMP_DIR/$FILE_NAME"
+WORK_DIR="$(mktemp -d)"
+trap 'rm -rf "$WORK_DIR"' EXIT
+TARGET_TMP="$WORK_DIR/$FILE_NAME"
 
 # 2. Download Release Binary
 echo -e "  ${YELLOW}[2/4] Downloading $FILE_NAME...${NC}"
-rm -f "$TARGET_TMP"
-
-download_file "$DOWNLOAD_URL" "$TARGET_TMP" || {
-    FALLBACK_DL="https://github.com/$RepoFallback/releases/latest/download/Harmonix-Linux.$TARGET_EXT"
-    echo -e "        ${GRAY}Primary source failed, trying secondary mirror...${NC}"
-    download_file "$FALLBACK_DL" "$TARGET_TMP"
-}
+download_file "$DOWNLOAD_URL" "$TARGET_TMP"
 
 if [ ! -f "$TARGET_TMP" ] || [ ! -s "$TARGET_TMP" ]; then
     echo -e "${RED}Error: Downloaded file is missing or empty. Please check your internet connection.${NC}" >&2
     exit 1
+fi
+
+if [ -n "$CHECKSUM_URL" ] && command -v sha256sum >/dev/null 2>&1; then
+    if curl -fsSL -o "$WORK_DIR/SHA256SUMS.txt" "$CHECKSUM_URL" 2>/dev/null; then
+        EXPECTED_SUM="$(awk -v name="$FILE_NAME" '$2 == name || $2 == "*" name { print $1 }' "$WORK_DIR/SHA256SUMS.txt" | head -n 1)"
+        if [ -n "$EXPECTED_SUM" ]; then
+            ACTUAL_SUM="$(sha256sum "$TARGET_TMP" | awk '{ print $1 }')"
+            if [ "$ACTUAL_SUM" != "$EXPECTED_SUM" ]; then
+                echo -e "${RED}Error: SHA-256 verification failed for $FILE_NAME (expected $EXPECTED_SUM, got $ACTUAL_SUM).${NC}" >&2
+                exit 1
+            fi
+            echo -e "        ${GREEN}SHA-256 checksum verified.${NC}"
+        fi
+    fi
 fi
 
 FILE_SIZE_MB="$(du -m "$TARGET_TMP" | cut -f1)"
@@ -230,9 +241,9 @@ if [ "$INSTALL_DEB" = true ]; then
         fi
     else
         if [ "${EUID:-$(id -u)}" -eq 0 ]; then
-            dpkg -i "$TARGET_TMP" || apt-get install -f -y
+            dpkg -i "$TARGET_TMP"
         else
-            sudo dpkg -i "$TARGET_TMP" || sudo apt-get install -f -y
+            sudo dpkg -i "$TARGET_TMP"
         fi
     fi
     rm -f "$TARGET_TMP"
@@ -249,9 +260,9 @@ else
     chmod +x "$FINAL_APPIMAGE"
     rm -f "$TARGET_TMP"
 
-    # Extract or download icon
+    # Download launcher icon from the official branding path
     ICON_PATH="$ICONS_DIR/harmonix.png"
-    ICON_URL="https://raw.githubusercontent.com/$RepoPrimary/main/desktop/assets/icon.png"
+    ICON_URL="https://raw.githubusercontent.com/$RepoPrimary/main/branding/logos/app-icon/harmonix-app-icon.png"
     if [ "$DOWNLOADER" = "curl" ]; then
         curl -fsSL -o "$ICON_PATH" "$ICON_URL" 2>/dev/null || true
     else

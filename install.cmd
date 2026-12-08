@@ -20,11 +20,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.gith
 if %ERRORLEVEL% neq 0 (
     echo.
     echo   PowerShell launcher failed. Downloading Harmonix-Setup.exe directly via curl...
+    del /f /q "%TEMP%\Harmonix-Setup.exe" 2>nul
     curl.exe -fL --retry 3 --progress-bar -o "%TEMP%\Harmonix-Setup.exe" "https://github.com/NandiVardhan2007/Harmonix-Releases/releases/latest/download/Harmonix-Setup.exe"
-    if exist "%TEMP%\Harmonix-Setup.exe" (
+    if %ERRORLEVEL% equ 0 if exist "%TEMP%\Harmonix-Setup.exe" (
         echo   [2/2] Launching Harmonix-Setup.exe...
         start "" "%TEMP%\Harmonix-Setup.exe"
     ) else (
+        del /f /q "%TEMP%\Harmonix-Setup.exe" 2>nul
         echo   Failed to download Harmonix installer. Please download manually from:
         echo   https://github.com/NandiVardhan2007/Harmonix-Releases/releases/latest
         exit /b 1

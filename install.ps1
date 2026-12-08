@@ -31,6 +31,7 @@ $version = "latest"
 $downloadUrl = "https://github.com/$RepoPrimary/releases/latest/download/Harmonix-Setup.exe"
 $fileName = "Harmonix-Setup.exe"
 $expectedSize = $null
+$checksumUrl = $null
 
 try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13
@@ -38,20 +39,13 @@ try {
     $response = Invoke-RestMethod -Uri $ApiUrl -Headers $headers -Method Get -TimeoutSec 15
     $release = $response
 } catch {
-    Write-Host "        Primary release repo check failed, checking fallback ($RepoFallback)..." -ForegroundColor DarkGray
-    try {
-        $FallbackUrl = "https://api.github.com/repos/$RepoFallback/releases/latest"
-        $release = Invoke-RestMethod -Uri $FallbackUrl -Headers $headers -Method Get -TimeoutSec 15
-    } catch {
-        Write-Host "        Release API query unavailable, proceeding with direct CDN channel..." -ForegroundColor DarkGray
-    }
+    Write-Host "        Primary release API unavailable, checking direct CDN channel..." -ForegroundColor DarkGray
 }
 
 if ($release) {
     $version = $release.tag_name
     Write-Host "        Latest version detected: $version" -ForegroundColor Green
 
-    # Locate Windows Installer Asset (.exe)
     $installerAsset = $release.assets | Where-Object {
         $_.name -match '^Harmonix[-_ ]Setup.*\.exe$' -or ($_.name -like "*.exe" -and $_.name -like "*Setup*")
     } | Select-Object -First 1
@@ -61,19 +55,28 @@ if ($release) {
     }
 
     if ($installerAsset) {
-        $downloadUrl = $installerAsset.browser_download_url
+        if ($installerAsset.browser_download_url -match '^https://(github\.com|objects\.githubusercontent\.com|release-assets\.githubusercontent\.com)/') {
+            $downloadUrl = $installerAsset.browser_download_url
+        }
         $fileName = $installerAsset.name
         $expectedSize = $installerAsset.size
     }
+
+    $checksumAsset = $release.assets | Where-Object { $_.name -eq "SHA256SUMS.txt" } | Select-Object -First 1
+    if ($checksumAsset -and $checksumAsset.browser_download_url -match '^https://(github\.com|objects\.githubusercontent\.com|release-assets\.githubusercontent\.com)/') {
+        $checksumUrl = $checksumAsset.browser_download_url
+    }
 } else {
     Write-Host "        Using latest release direct channel" -ForegroundColor Green
+    $checksumUrl = "https://github.com/$RepoPrimary/releases/latest/download/SHA256SUMS.txt"
 }
-$expectedSize = $installerAsset.size
-$tempDir = [System.IO.Path]::GetTempPath()
-$targetPath = Join-Path $tempDir "Harmonix-Setup.exe"
 
-# 3. Download Installer with Resilient Streaming & Integrity Verification
-Write-Host "  [2/3] Downloading $fileName ($([math]::Round($expectedSize / 1MB, 1)) MB)..." -ForegroundColor Yellow
+$workDir = Join-Path ([System.IO.Path]::GetTempPath()) ("harmonix-install-" + [System.Guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $workDir -Force | Out-Null
+$targetPath = Join-Path $workDir "Harmonix-Setup.exe"
+
+$sizeLabel = if ($expectedSize) { " ($([math]::Round($expectedSize / 1MB, 1)) MB)" } else { "" }
+Write-Host "  [2/3] Downloading $fileName$sizeLabel..." -ForegroundColor Yellow
 
 # Remove older or corrupted cached installer if present
 if (Test-Path $targetPath) {
@@ -123,6 +126,26 @@ if ($expectedSize -and $downloadedFile.Length -lt ($expectedSize * 0.95)) {
     Remove-Item $targetPath -Force -ErrorAction SilentlyContinue
     Write-Error "Installer integrity check failed: downloaded $($downloadedFile.Length) bytes, expected $expectedSize bytes. Incomplete download removed. Please run the command again."
     exit 1
+}
+
+if ($checksumUrl) {
+    try {
+        $checksumPath = Join-Path $workDir "SHA256SUMS.txt"
+        Invoke-WebRequest -Uri $checksumUrl -OutFile $checksumPath -UseBasicParsing -TimeoutSec 15
+        $matchLine = Get-Content $checksumPath | Where-Object { $_ -match "(?i)\b([0-9a-f]{64})\s+\*?$([regex]::Escape($fileName))$" } | Select-Object -First 1
+        if ($matchLine -and $matchLine -match '^([0-9a-fA-F]{64})') {
+            $expectedHash = $Matches[1].ToLowerInvariant()
+            $actualHash = (Get-FileHash -Path $targetPath -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actualHash -ne $expectedHash) {
+                Remove-Item $targetPath -Force -ErrorAction SilentlyContinue
+                Write-Error "Installer SHA-256 verification failed (expected $expectedHash, got $actualHash)."
+                exit 1
+            }
+            Write-Host "        SHA-256 checksum verified." -ForegroundColor Green
+        }
+    } catch {
+        Write-Host "        SHA256SUMS check skipped ($($_.Exception.Message))." -ForegroundColor DarkGray
+    }
 }
 
 Write-Host "        Download completed successfully ($([math]::Round($downloadedFile.Length / 1MB, 1)) MB)." -ForegroundColor Green

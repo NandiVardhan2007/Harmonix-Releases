@@ -5,13 +5,11 @@
 # Harmonix
 
 **Multi-Source HD Music Streaming · Synced Live Lyrics · AI Sing-Along · Offline Downloads**  
-*Native Android App · Rust & C++ Accelerated Desktop (Windows & Linux) · Encrypted Cloud Sync & Universal Sharing*
+*Native Android App · Go Native Desktop (Windows & Linux) · Encrypted Cloud Sync & Universal Sharing*
 
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Rust](https://img.shields.io/badge/Rust-2024_Edition-DEA584?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org)
-[![C++](https://img.shields.io/badge/C++-20_Accelerated-00599C?style=flat-square&logo=cplusplus&logoColor=white)](https://isocpp.org)
-[![Tauri](https://img.shields.io/badge/Tauri-v2-24C8D8?style=flat-square&logo=tauri&logoColor=white)](https://tauri.app)
-[![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Go](https://img.shields.io/badge/Go-1.27-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev)
+[![C++](https://img.shields.io/badge/C++-20_USB_DAC-00599C?style=flat-square&logo=cplusplus&logoColor=white)](https://isocpp.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-Material_3-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![Platform](https://img.shields.io/badge/Android_%26_Windows_%26_Linux-3DDC84?style=flat-square&logo=linux&logoColor=white)](https://github.com/NandiVardhan2007/Harmonix-Releases)
 [![Release](https://img.shields.io/github/v/release/NandiVardhan2007/Harmonix-Releases?style=flat-square&color=FF0033)](https://github.com/NandiVardhan2007/Harmonix-Releases/releases/latest)
@@ -19,7 +17,7 @@
 
 <br/>
 
-[**Download**](#download) · [**Quick Install**](#quick-install) · [**Features**](#features) · [**Desktop Version**](#harmonix-desktop-electron) · [**Tech Stack**](#tech-stack) · [**License**](#license)
+[**Download**](#download) · [**Quick Install**](#quick-install) · [**Features**](#features) · [**Desktop Version**](#harmonix-desktop-go-native) · [**Tech Stack**](#tech-stack) · [**License**](#license)
 
 </div>
 
@@ -52,8 +50,8 @@
 <br/>
 
 - **Android Mobile**: Native application built with **Jetpack Compose** and **Media3** featuring an Apple-inspired UI, Liquid Glass effects, floating navigation bar, and custom Harmonix loading animations. Requires **Android 8.0 (API 26)** or newer. Sideload the APK from [Harmonix-Releases](https://github.com/NandiVardhan2007/Harmonix-Releases/releases/latest); the built-in auto-updater keeps your installation up to date.
-- **Windows Desktop**: Native Electron JS desktop application featuring hardware-accelerated Web Audio DSP, frameless glassmorphism design, system media key controls, camera QR code mobile linking, and automated GitHub release update verification (`Harmonix-Setup.exe`).
-- **Linux Desktop**: Universal standalone **AppImage** (runs on Ubuntu, Debian, Arch, Fedora, openSUSE, Linux Mint, Pop!_OS, etc.) and native **.deb** package with complete desktop integration, launcher icons, system media key controls, and built-in release updater (`Harmonix-Linux.AppImage` & `Harmonix-Linux.deb`).
+- **Windows Desktop**: Native Go + `dux-go` desktop application (`desktop/native`) featuring a 10-band equalizer, loudness normalization, native Windows SMTC media controls, local LAN sync & cloud account pairing (`Harmonix-Setup.exe`).
+- **Linux Desktop**: Universal standalone **AppImage** and native **.deb** / **.rpm** packages with desktop launcher integration, D-Bus MPRIS media controls, tray indicator, and synced library support (`Harmonix-Linux.AppImage` & `Harmonix-Linux.deb`).
 
 ---
 
@@ -102,13 +100,13 @@ The script queries the latest public release from `NandiVardhan2007/Harmonix-Rel
 
 ---
 
-### Audiophile C++20 Audio Pipeline (`libharmonix_audio.so`)
+### Audiophile Audio & C++20 USB DAC Pipeline (`dsp-core`, `audio-dsp`, `usbaudio`)
 
 | Feature | Description |
 |:---|:---|
-| **15-Band Parametric EQ** | Transposed Direct Form II biquad IIR filters with atomic lock-free coefficient syncing, zero phase distortion, and TPDF dither |
-| **Tri-Band AutoMix Crossover** | 4th-order (24 dB/octave) Linkwitz-Riley crossover ($120\text{ Hz}$ & $3800\text{ Hz}$) with sub-bass swapping and smooth soft clipping |
-| **100Hz Real-Time Music Haptics** | Real-time PCM transient detector isolating kicks and bass drops for synchronized device haptic vibrations |
+| **Parametric Biquad EQ & AutoMix** | Transposed Direct Form II biquad IIR filters (`dsp-core` & `audio-dsp`), AutoMix ducking/crossover transitions, and stereo widening inside Media3 |
+| **Bit-Perfect C++20 USB DAC Output** | Native C++20 USB Audio Class driver (`libusbaudio_driver.so`) with lock-free SPSC ring buffer bypassing system resampling |
+| **Custom Haptic Feedback** | Tactile UI & scroll feedback engine across player surfaces |
 | **Multi-Source Streaming** | Aggregates JioSaavn (320kbps lossless with DES-ECB decryption), Audius, and YouTube Music |
 | **0ms Gapless Prefetching** | High-performance audio engine pre-resolving and caching the next song ahead of time |
 | **Bluetooth Audio Routing** | Instant hardware detection for Bluetooth A2DP headsets, SCO, and system audio outputs |
@@ -129,7 +127,7 @@ The script queries the latest public release from `NandiVardhan2007/Harmonix-Rel
 
 ### Harmonix Jam (Listen Together)
 
-- **Real-Time WebSocket Rooms**: Listen synchronously with friends anywhere in the world over high-speed WebSocket channels (`wss://jam.clashgram.org/ws`).
+- **Real-Time WebSocket Rooms**: Listen synchronously with friends anywhere in the world over high-speed WebSocket channels (`wss://harmonix-api-mqsh.onrender.com/ws`).
 - **Synchronized Playback**: Sub-millisecond drift compensation with instant host-to-guest play, pause, seek, and track change replication.
 - **Collaborative Queues**: Shared room queue allowing participants to add, reorder, and vote on upcoming songs in collaborative mode.
 - **In-Room Live Chat & QR Sharing**: Integrated real-time room chat with participant role badges (Host, Co-Host, Listener) and instant QR code sharing.
@@ -150,14 +148,13 @@ The script queries the latest public release from `NandiVardhan2007/Harmonix-Rel
 
 ---
 
-## Harmonix Desktop (Electron)
+## Harmonix Desktop (Go Native)
 
-The Harmonix desktop edition provides a full-featured desktop experience matching the mobile version:
+The Harmonix desktop client (`desktop/native`) runs natively via Go and `dux-go` on Windows and Linux:
 
-- **Local HTTP Origin (`http://localhost:42800`)**: Eliminates `file:///` restrictions, enabling standard Google OAuth popups and Firebase Authentication.
-- **Horizontal Shelf Smooth Scrolling**: Converts vertical mouse wheel deltas (`deltaY`) to smooth horizontal scroll (`scrollLeft`) with floating chevron navigation controls.
-- **Live Discover Experience**: Automatically populates real-time 320kbps trending superhits, popular movie soundtracks, genre chips, and in-page multi-engine search.
-- **Windows System Integrations**: Frameless sleek window controls, persistent bottom player, taskbar thumbnail controls, and native audio downloads.
+- **Native 10-Band EQ & Loudness Normalization**: Built-in `31 Hz`–`16 kHz` equalizer presets and volume normalization.
+- **LAN Sync & Cloud Account Pairing**: Discover Android Harmonix instances over mDNS (`_harmonix._tcp.local.`), pair securely, and keep queues, playlists, and podcasts in sync.
+- **OS Media Integration**: Native Windows SMTC thumbnail/media controls, Linux MPRIS D-Bus integration, and system tray controls.
 
 ---
 
@@ -165,27 +162,23 @@ The Harmonix desktop edition provides a full-featured desktop experience matchin
 
 ```
 Mobile (Android)
-  Language         Kotlin 2.1 · C++20 (Android NDK r26b)
+  Language         Kotlin 2.2 · C++20 (Android NDK 28.2)
   UI Engine        Jetpack Compose · Material 3 · Liquid Glass · AGSL Shaders
-  Audio Engine     Media3 (ExoPlayer) + libharmonix_audio.so (Biquad EQ & Tri-Band AutoMix)
-  Haptics          100Hz Biquad Real-Time Music Haptics
+  Audio Engine     Media3 (ExoPlayer) + dsp-core / audio-dsp + usbaudio (libusbaudio_driver.so)
   Scanner          Google Play Services Code Scanner (Auto-capture ML Kit)
   State & DI       ViewModel + StateFlow · Hilt
-  Storage          DataStore Preferences · Room · SharedPreferences
+  Storage          DataStore Preferences · Room
   Listen Together  WebSocket Jam Protocol (Real-Time Playback & Collaborative Queue)
 
 Desktop (Windows & Linux)
-  Architecture     Tauri v2 + Rust 2024 Edition (with Electron backwards compatibility)
-  Native Accel     C++20 SIMD & Bitwise Acceleration (FIPS DES-ECB, Digital Biquad EQ, std::filesystem scanner)
-  Frontend         React 18 · Vite · Tailwind CSS
-  Audio Engine     Web Audio API (10-Band Parametric EQ & -14 LUFS Limiter)
-  SMTC / Island    Windows SMTC MediaSession & Top Dynamic Island Synced Lyrics Engine
+  Architecture     Go 1.27 + mygo / dux-go (GPLv3)
+  Audio Engine     FFmpeg decoder + oto + 10-Band EQ & Loudness Normalization
+  System Control   Windows SMTC / Linux MPRIS D-Bus & mDNS LAN Sync
 
 Cloud & Backend
-  API Server       Node.js 20+ · Express 4 (ES modules) · Helmet
-  Database         MongoDB Atlas (UID-scoped library and session documents)
+  API Server       Node.js 20+ · Express 5 (ES modules) · Helmet
+  Database         MongoDB Atlas (UID-scoped library, pairing, and session documents)
   Auth             Firebase Admin SDK (ID token verification & custom tokens)
-  AI Engines       Groq · OpenRouter · NVIDIA NIM · Google Input Tools
 ```
 
 ---
@@ -195,27 +188,23 @@ Cloud & Backend
 ```
 Harmonix/
 ├── install.ps1              # One-line PowerShell installer for Windows
+├── install.sh               # Universal Linux / Git Bash installer
 ├── android-native/          # Native Android app (Jetpack Compose & Media3)
-│   └── app/src/main/
-│       ├── cpp/             # C++20 DSP Engine (15-band EQ, Tri-band Linkwitz-Riley AutoMix)
-│       ├── java/com/nandu/harmonix/
-│       │   ├── data/        # Data Layer (MusicSource, Jam, Saavn, YouTube, Audius, SyncRepository)
-│       │   ├── playback/    # Media3 session service, NativeAudio JNI, MusicHaptics, JamSync
-│       │   ├── widget/      # Responsive Home Widget & Real-Time Live Lyrics Engine
-│       │   └── ui/          # Compose UI (Liquid Glass theme, Jam, ModernLyrics, FluidShader)
-│       └── res/             # Vector drawables, layouts, localized strings
-├── desktop/                 # Native Electron JS desktop application
-│   ├── electron/            # Main process (local server, auto-updater, IPC handlers)
-│   ├── src/                 # React UI (components, screens, contexts, services)
-│   ├── package.json         # Electron & Vite dependencies
-│   └── vite.config.js       # Vite configuration
-├── backend/                 # Cloud Sync, Session Tracking & Universal Share Server
+│   ├── app/                 # Main Android application
+│   ├── dsp-core/            # Parametric EQ core biquad filters & AutoEQ parser
+│   ├── audio-dsp/           # Media3 AudioProcessors (EQ, AutoMix, Stereo Widener)
+│   └── usbaudio/            # C++20 NDK USB Audio Class driver (libusbaudio_driver.so)
+├── desktop/                 # Native Go desktop application (mygo / dux-go)
+│   ├── native/              # Go source tree, tests, packaging & scripts
+│   └── package.json         # Wrapper scripts delegating to desktop/native/launch.mjs
+├── backend/                 # Cloud Sync, Session Tracking, OTP Auth & Jam WS Server
 │   ├── src/
-│   │   ├── middleware/      # Rate limiting (progressive lockout), Firebase auth
-│   │   ├── routes/          # /me, /me/sessions, /pair, /library, /share, /health
-│   │   ├── db.js            # MongoDB Atlas connection pooling & session collections
-│   │   └── app.js           # Helmet security, route configuration
-│   └── package.json         # Express & Firebase Admin dependencies
+│   │   ├── middleware/      # Rate limiting, Firebase/admin auth
+│   │   ├── routes/          # /me, /pair, /library, /share, /auth/otp, /admin, /health
+│   │   ├── db.js            # MongoDB Atlas connection & collections (with in-memory fallback)
+│   │   └── app.js           # Express 5 + Helmet security & route mounting
+│   └── test/                # Node test runner integration tests
+├── web/                     # Static showcase & developer architecture website
 └── branding/                # Harmonix official branding, logos & iconography
 ```
 
